@@ -467,12 +467,16 @@ class Handler(BaseHTTPRequestHandler):
             input_msgs.extend(normalized)
 
             # Call OpenAI (Responses API so vision works)
-            resp = client.responses.create(
-                model=model,
-                input=input_msgs,
-                temperature=temperature,
-                max_output_tokens=max_tokens,
-            )
+            request = {
+                "model": model,
+                "input": input_msgs,
+                "max_output_tokens": max_tokens,
+            }
+            # Sampling is supported by these legacy families. Reasoning/newer
+            # models must omit the key entirely, including proxy defaults and 0.
+            if model.lower().startswith(("gpt-4", "gpt-3.5")):
+                request["temperature"] = temperature
+            resp = client.responses.create(**request)
 
             reply_text = getattr(resp, "output_text", None) or ""
             
